@@ -34,6 +34,7 @@ DEFAULT_FIGSIZE = (7, 4)  # fallback when the dataset can't be detected/given
 COLUMNS_MAP = {
     "ATC":                  5,
     "ATC4TEST":             5,
+    "HERMES-T":             5,
     "HERMES-BO":            5,
     "HERMES-BN":            7,
     "HERMES-CR-90":         6,
