@@ -177,6 +177,20 @@ def count_frames(main_dir: Path, models: list) -> int:
     with Image.open(probe) as img:
         return img.n_frames
 
+def get_gif_size(main_dir: Path, models: list):
+    """
+    Real pixel (width, height) of the rendered GIF frames. All models/sequences
+    of one sampling run share the same figsize, so probing one file is enough.
+    Returns None if Pillow is missing or the probe file doesn't exist.
+    """
+    if not HAVE_PIL or not models:
+        return None
+    seq_dir = main_dir / models[0]["dir"] / models[0]["subfolder"]
+    probe = gif_path(seq_dir, 1, gt=False)
+    if not probe.exists():
+        return None
+    with Image.open(probe) as img:
+        return img.size  # (width_px, height_px)
 
 def extract_frames(gif_file: Path, out_dir: Path) -> int:
     """
@@ -383,11 +397,11 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
   }
   .card img {
     width: 100%;
+    height: auto;
     display: block;
     cursor: zoom-in;
     background: #fafbfc;
     aspect-ratio: __IMG_ASPECT_W__ / __IMG_ASPECT_H__;
-    object-fit: contain;
   }
   .empty-note {
     color: var(--muted);
@@ -801,6 +815,16 @@ if __name__ == '__main__':
 
     dataset_name = args.dataset or detect_dataset(main_dir.name)
     figsize = FIGSIZE_MAP.get(dataset_name, DEFAULT_FIGSIZE)
+    img_size = get_gif_size(main_dir, models)
+
+    if img_size:
+        img_aspect = img_size
+        print(f"Real GIF frame size: {img_size[0]}x{img_size[1]} px (used for card aspect ratio).")
+    else:
+        img_aspect = figsize
+        print(f"[warn] Couldn't read real GIF size (Pillow missing?); falling back to "
+              f"figsize {figsize[0]}x{figsize[1]}, which may letterbox the images.")
+
     if dataset_name:
         print(f"Dataset: {dataset_name} (figsize {figsize[0]}x{figsize[1]})")
     else:
@@ -837,7 +861,7 @@ if __name__ == '__main__':
     output_path = Path(args.output_html) if args.output_html else main_dir / "gif_comparison.html"
     title = args.title or f"Sampling comparison — {main_dir.name}"
 
-    generate_html(models, num_seqs, num_frames, output_path, title, min_card_px, figsize)
+    generate_html(models, num_seqs, num_frames, output_path, title, min_card_px, img_aspect)
 
     print(f"Loaded {len(models)} models, {num_seqs} sequences each:")
     for m in models:
