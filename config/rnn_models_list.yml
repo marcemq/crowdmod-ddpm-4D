@@ -1,0 +1,3 @@
+MODELS:
+  - "ConvRNN_GRUCell_mE000"
+  - "ConvRNN_LSTMCell_mE000"
